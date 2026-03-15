@@ -1,0 +1,249 @@
+syntax = "proto2";
+
+package apollo.perception;
+
+import "protocol/proto/error_code.proto";
+import "protocol/proto/geometry.proto";
+import "protocol/proto/header.proto";
+import "protocol/proto/map_lane.proto";
+import "protocol/proto/pointcloud.proto";
+
+message BBox2D {
+  optional double xmin = 1;  // in pixels.
+  optional double ymin = 2;  // in pixels.
+  optional double xmax = 3;  // in pixels.
+  optional double ymax = 4;  // in pixels.
+}
+
+message LightStatus {
+  optional double brake_visible = 1 [default = 0.0];
+  optional double brake_switch_on = 2 [default = 0.0];
+  optional double left_turn_visible = 3 [default = 0.0];
+  optional double left_turn_switch_on = 4 [default = 0.0];
+  optional double right_turn_visible = 5 [default = 0.0];
+  optional double right_turn_switch_on = 6 [default = 0.0];
+}
+
+message SensorMeasurement {
+  optional string sensor_id = 1;
+  optional int32 id = 2;
+
+  optional common.Point3D position = 3;
+  optional double theta = 4;
+  optional double length = 5;
+  optional double width = 6;
+  optional double height = 7;
+
+  optional common.Point3D velocity = 8;
+
+  optional PerceptionObstacle.Type type = 9;
+  optional PerceptionObstacle.SubType sub_type = 10;
+  optional double timestamp = 11;
+  optional BBox2D box = 12;  // only for camera measurements
+}
+
+message PerceptionObstacle {
+  optional int32 id = 1;  // obstacle ID.
+
+  // obstacle position in the world coordinate system.
+  optional common.Point3D position = 2;
+
+  optional double theta = 3;  // heading in the world coordinate system.
+  optional common.Point3D velocity = 4;  // obstacle velocity.
+
+  // Size of obstacle bounding box.
+  optional double length = 5;  // obstacle length.
+  optional double width = 6;   // obstacle width.
+  optional double height = 7;  // obstacle height.
+
+  repeated common.Point3D polygon_point = 8; // obstacle corner points.
+
+  // duration of an obstacle since detection in s.
+  optional double tracking_time = 9;
+
+  enum Type {
+    UNKNOWN = 0;
+    UNKNOWN_MOVABLE = 1;
+    UNKNOWN_UNMOVABLE = 2;
+    PEDESTRIAN = 3; // Pedestrian, usually determined by moving behavior.
+    BICYCLE = 4; // bike, motor bike
+    VEHICLE = 5; // Passenger car or truck.
+    FENCE = 6; // fences
+    TRAFFICCONE = 7; // cones
+    VIRTUAL = 8; // gen by mono-cam
+    BARRIERGATE = 9; // barrier gate
+    POTHOLE = 10; // gen by  underground point seg
+    CV_SEG_PLANT = 11;
+    CV_SEG_MOVABLE = 12;
+    CV_SEG_UNMOVABLE = 13;
+  };
+  optional Type type = 10;         // obstacle type
+  optional double timestamp = 11;  // GPS time in seconds.
+
+  // Just for offline debugging, will not fill this field on board.
+  // Format: [x0, y0, z0, x1, y1, z1...]
+  repeated double point_cloud = 12 [packed = true];
+
+  optional double confidence = 13;
+  enum ConfidenceType {
+    CONFIDENCE_UNKNOWN = 0;
+    CONFIDENCE_CNN = 1;
+    CONFIDENCE_RADAR = 2;
+  };
+  optional ConfidenceType confidence_type = 14 [deprecated = true];
+  // trajectory of object.
+  repeated common.Point3D drops = 15 [deprecated = true];
+
+  // The following fields are new added in Apollo 4.0
+  optional common.Point3D acceleration = 16;  // obstacle acceleration
+
+  // a stable obstacle point in the world coordinate system
+  // position defined above is the obstacle bounding box ground center
+  optional common.Point3D anchor_point = 17;
+  optional BBox2D bbox2d = 18;
+
+  enum SubType {
+    ST_UNKNOWN = 0;
+    ST_UNKNOWN_MOVABLE = 1;
+    ST_UNKNOWN_UNMOVABLE = 2;
+    ST_CAR = 3;
+    ST_VAN = 4;
+    ST_TRUCK = 5;
+    ST_BUS = 6;
+    ST_CYCLIST = 7;
+    ST_MOTORCYCLIST = 8;
+    ST_TRICYCLIST = 9;
+    ST_PEDESTRIAN = 10;
+    ST_TRAFFICCONE = 11;
+    ST_FENCE = 12;
+    ST_VIRTUAL = 13;
+    ST_POTHOLE = 14;
+    ST_BARRIERGATE = 15;
+    ST_CV_SEG_PLANT = 16;
+    ST_CV_SEG_BACKGROUND = 17;
+    ST_CV_SEG_CAR = 18;
+    ST_CV_SEG_HAVE_PERSION = 19;
+    ST_CV_SEG_UNKNOWN_UNMOVABLE = 20;
+    ST_BICYCLE_UNMANNED = 21;
+  };
+  optional SubType sub_type = 19;  // obstacle sub_type
+
+  repeated SensorMeasurement measurements = 20; // sensor measurements
+
+  // orthogonal distance between obstacle lowest point and ground plane
+  optional double height_above_ground = 21 [default = nan];
+
+  // position covariance which is a row-majored 3x3 matrix
+  repeated double position_covariance = 22 [packed = true];
+  // velocity covariance which is a row-majored 3x3 matrix
+  repeated double velocity_covariance = 23 [packed = true];
+  // acceleration covariance which is a row-majored 3x3 matrix
+  repeated double acceleration_covariance = 24 [packed = true];
+
+  // lights of vehicles
+  optional LightStatus light_status = 25;
+
+  // whether this obstacle is predicted by tracking
+  optional bool is_predicted_by_tracking = 26 [default = false];
+
+  optional string main_sensor_name = 27 [default = ""];
+
+  // origin bounding box position and size
+  optional common.Point3D origin_position = 28;
+  optional double origin_length = 29;  // obstacle length.
+  optional double origin_width = 30;   // obstacle width.
+  optional double origin_height = 31;  // obstacle height.
+  optional int32 object_age = 32;  // obstacle age.
+}
+
+message LaneMarker {
+  optional apollo.hdmap.LaneBoundaryType.Type lane_type = 1;
+  optional double quality = 2;  // range = [0,1]; 1 = the best quality
+  optional int32 model_degree = 3;
+
+  // equation X = c3 * Z^3 + c2 * Z^2 + c1 * Z + c0
+  optional double c0_position = 4;
+  optional double c1_heading_angle = 5;
+  optional double c2_curvature = 6;
+  optional double c3_curvature_derivative = 7;
+  optional double view_range = 8;
+  optional double longitude_start = 9;
+  optional double longitude_end = 10;
+}
+
+message LaneMarkers {
+  optional LaneMarker left_lane_marker = 1;
+  optional LaneMarker right_lane_marker = 2;
+  repeated LaneMarker next_left_lane_marker = 3;
+  repeated LaneMarker next_right_lane_marker = 4;
+}
+
+message CIPVInfo {
+  optional int32 cipv_id = 1;
+  repeated int32 potential_cipv_id = 2;
+}
+message CameraSegmentation {
+    optional int32 image_height = 1;
+    optional int32 image_width = 2;
+    repeated double camera_optimal_intrin_param = 3;
+    optional bytes camera_segment_data = 4;
+    optional bytes undistort_image_data = 5;
+    repeated double camera2world_pose = 6;
+}
+message PerceptionMapMsg{
+    optional int32 gridmap_size = 1;
+    optional double ground_high = 2;
+    optional double p0_x_world_site = 3;
+    optional double p0_y_world_site = 4;
+    optional double car_x_world_site = 5;
+    optional double car_y_world_site = 6;
+    optional double cell_size = 7;
+    repeated int32 age_frame = 8;
+    repeated double high_frame = 9;
+    repeated uint32  label_frame = 10;
+
+
+}
+
+message DetectionFrameInfo {
+  optional string sensor_name = 1;
+  optional double timestamp = 2;
+  optional uint32 frame_id = 3;
+  repeated double lidar2world_pose = 4;  // 3x4 matrix in row-major order
+  optional bool use_frame_timestamp = 5 [default = false];
+
+  // Extended fields for recognition component requirements
+  optional apollo.drivers.PointCloud cloud = 6;  // Original point cloud data
+  optional apollo.drivers.PointCloud world_cloud = 7;  // World coordinate point cloud
+  repeated double lidar2novatel_pose = 8;  // 3x4 matrix in row-major order
+  repeated int32 roi_indices = 9;  // ROI point cloud indices
+  repeated int32 non_ground_indices = 10;  // Non-ground point cloud indices
+  repeated int32 ground_indices = 11;  // Ground point cloud indices
+  optional uint32 supplement_cloud_offset = 12;
+  optional double ego_speed = 13;
+  optional bool use_img_seg = 14 [default = false];
+  optional uint32 obj_source = 15 [default = 0];
+  optional bool is_safetyperception_branch = 16 [default = false];
+  optional bool broadcast_objects2safety_channel = 17 [default = false];
+  optional bool safety_pose_is_error = 18 [default = false];
+  optional bool is_only_camera_det = 19 [default = false];
+  optional bool is_world_output = 20 [default = false];
+}
+
+message PerceptionObstacles {
+  repeated PerceptionObstacle perception_obstacle = 1; // An array of obstacles
+  optional common.Header header = 2;                    // Header
+  optional common.ErrorCode error_code = 3 [default = OK];
+  optional LaneMarkers lane_marker = 4;
+  optional CIPVInfo cipv_info = 5;  // Closest In Path Vehicle (CIPV)
+  optional  CameraSegmentation camera_segment_rst = 6; //camera semantic segmentation message
+  optional PerceptionMapMsg perception_map_out = 7;//percepton map release message
+  enum ObjSource {
+    SAFETY_PERCEPTION = 0;
+    LIDAR_PERCEPTION = 1;
+    BEV_PERCEPTION = 2;
+    CAMERA_PECEPTION = 3;
+  };
+  optional ObjSource obj_source = 8;
+  optional DetectionFrameInfo detection_frame_info = 9;  // Essential frame info for recognition component
+}

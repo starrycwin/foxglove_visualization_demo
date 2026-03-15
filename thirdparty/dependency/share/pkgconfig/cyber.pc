@@ -1,0 +1,13 @@
+dependency_include_dirs=/home/guiyilin/workspace/thirdparty/CyberRT/install/include;/home/guiyilin/workspace/thirdparty/CyberRT/install/include;/home/guiyilin/workspace/thirdparty/CyberRT/install/include;/usr/include/python3.6m;/usr/include/x86_64-linux-gnu/python3.6m;/usr/include/uuid;/home/guiyilin/workspace/thirdparty/CyberRT/install/include;/home/guiyilin/workspace/thirdparty/CyberRT/install/include
+dependency_lib_dirs=/home/guiyilin/workspace/thirdparty/CyberRT/install/lib;/home/guiyilin/workspace/thirdparty/CyberRT/install/lib;/home/guiyilin/workspace/thirdparty/CyberRT/install/lib
+prefix=/home/guiyilin/workspace/thirdparty/CyberRT/cyber_output
+exec_prefix=${prefix}
+includedir=${prefix}/include
+libdir=${exec_prefix}/lib
+
+Name: cyber
+Description: generic cyber library
+Version: 8.0.0
+Requires:
+Libs: -L${libdir} -L${dependency_lib_dirs} -lcyber -lglog;gflags
+Cflags: -I${includedir} -I${dependency_include_dirs}

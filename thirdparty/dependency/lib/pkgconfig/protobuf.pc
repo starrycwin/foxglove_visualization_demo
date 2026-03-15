@@ -1,0 +1,11 @@
+prefix=/home/guiyilin/workspace/thirdparty/CyberRT/install
+exec_prefix=/home/guiyilin/workspace/thirdparty/CyberRT/install
+libdir=/home/guiyilin/workspace/thirdparty/CyberRT/install/lib
+includedir=/home/guiyilin/workspace/thirdparty/CyberRT/install/include
+
+Name: Protocol Buffers
+Description: Google's Data Interchange Format
+Version: 3.14.0.0
+Libs: -L${libdir} -lprotobuf -lpthread
+Cflags: -I${includedir} -lpthread
+Conflicts: protobuf-lite

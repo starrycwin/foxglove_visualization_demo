@@ -1,0 +1,1 @@
+killall -9 offline_lidar_node
